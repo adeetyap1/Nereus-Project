@@ -6,7 +6,7 @@
 
     <groupId>com.nereus</groupId>
     <artifactId>NereusRPG</artifactId>
-    <version>3.0.0</version>
+    <version>3.0.1</version>
     <packaging>jar</packaging>
     <name>NereusRPG</name>
     <description>RPG dan Nerus Guild (Caylin) dalam satu plugin untuk Nereus MC</description>

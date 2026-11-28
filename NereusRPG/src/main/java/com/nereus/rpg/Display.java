@@ -50,9 +50,12 @@ public final class Display implements Listener {
         e.renderer((source, name, msg, viewer) -> head.append(msg));
     }
 
-    /** Plugin chat lama (EssentialsXChat dkk) memakai event legacy; format kita dipasang paling akhir agar menang. */
+    /**
+     * EssentialsXChat memasang format di prioritas HIGHEST. NereusRPG dimuat lebih dulu, jadi listener HIGHEST kita jalan
+     * sebelum Essentials dan tertimpa. MONITOR jalan paling akhir sehingga format kita yang dipakai.
+     */
     @SuppressWarnings("deprecation")
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onLegacyChat(org.bukkit.event.player.AsyncPlayerChatEvent e) {
         if (!cfg().getBoolean("display.chat.enabled", true)) {
             return;
