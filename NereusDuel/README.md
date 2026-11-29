@@ -1,4 +1,4 @@
-# NereusDuel 1.0.2
+# NereusDuel 1.1.0
 
 Duel 1v1 **best-of-three** di arena. Dua mode:
 - **Kit Adil** — semua pemain memakai kit yang sama (diatur di `config.yml`, bawaan: Kit Besi dan Kit Berlian). Kit hilang otomatis setelah duel.
@@ -16,6 +16,12 @@ Upload jar ke `plugins/`, restart. Tidak ada dependency lain.
 /duel admin arena setspawn arena1 2    (berdiri di titik spawn pemain 2)
 ```
 Arena siap bila kedua titik ada di dunia yang sama. Buat beberapa arena agar beberapa duel bisa berjalan bersamaan. Buat arena tertutup (dinding/penghalang) — keluar dari `match.arena-radius` atau jatuh dalam `match.void-depth` = kalah ronde.
+
+## Ukuran arena (dinding tak terlihat)
+Setelah dua spawn diatur: `/duel admin arena setsize <id> <radius> [tinggi]` (radius dalam blok dari titik tengah kedua spawn, minimal setengah jarak spawn + 3). Pemain tidak bisa melangkah keluar batas atau naik melewati langit-langit; jatuh ke jurang tetap kalah ronde. `/duel admin arena show <id>` menampilkan batasnya dengan partikel selama 15 detik. Tanpa setsize dipakai `match.arena-radius` / `match.arena-height`.
+
+## Menu RPG
+`/duel` membuka **Kolosseum Nereus**: Duel Cepat, Tantang Petarung (daftar pemain online), Papan Kehormatan (top 10), Profil Petarung (gelar, progres, beruntun), Daftar Arena (kosong/dipakai), Hukum Arena (aturan). Gelar naik sesuai kemenangan (`ranks:` di config).
 
 ## Perintah pemain
 - `/duel` menu (pilih Armor Sendiri / kit; Bedrock friendly), alias `/pvp`, `/dd`

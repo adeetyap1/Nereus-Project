@@ -11,7 +11,8 @@ match:
   countdown-seconds: 5
   intermission-seconds: 5
   round-time-limit-seconds: 120   # habis waktu: HP lebih banyak menang ronde; sama = ronde diulang
-  arena-radius: 25            # keluar dari radius dari titik tengah = kalah ronde
+  arena-radius: 25            # radius bawaan (blok) dari titik tengah dua spawn; per arena: /duel admin arena setsize <id> <radius> [tinggi]
+  arena-height: 30            # tinggi langit-langit di atas spawn tertinggi (bawaan)
   void-depth: 12              # jatuh sedalam ini di bawah spawn = kalah ronde
   block-ender-pearl: true
   allowed-commands: [duel, pvp, dd]
@@ -90,3 +91,12 @@ messages:
   restored: "&aInventory dan posisimu dikembalikan."
   stats: "&6{player} &7- Menang &a{wins} &7| Kalah &c{losses}"
   no-permission: "&cKamu tidak punya izin."
+
+# Gelar petarung berdasarkan jumlah kemenangan (opsional; bila dihapus dipakai bawaan di kode).
+ranks:
+  - {wins: 0,   name: "&7Rekrut Arena",        icon: LEATHER_HELMET}
+  - {wins: 5,   name: "&aPetarung",            icon: CHAINMAIL_HELMET}
+  - {wins: 15,  name: "&fGladiator",           icon: IRON_HELMET}
+  - {wins: 30,  name: "&6Penakluk",            icon: GOLDEN_HELMET}
+  - {wins: 60,  name: "&bJuara Arena",         icon: DIAMOND_HELMET}
+  - {wins: 100, name: "&d&lLegenda Kolosseum", icon: NETHERITE_HELMET}

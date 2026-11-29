@@ -14,6 +14,7 @@ public final class NereusDuel extends JavaPlugin {
     private KitManager kits;
     private Stats stats;
     private DuelManager duels;
+    private Menus menus;
 
     @Override
     public void onEnable() {
@@ -24,6 +25,7 @@ public final class NereusDuel extends JavaPlugin {
         kits = new KitManager(this);
         stats = new Stats(this);
         duels = new DuelManager(this);
+        menus = new Menus(this);
 
         Bukkit.getPluginManager().registerEvents(new DuelListener(this), this);
         PluginCommand cmd = getCommand("duel");
@@ -48,6 +50,7 @@ public final class NereusDuel extends JavaPlugin {
     KitManager kits() { return kits; }
     Stats stats() { return stats; }
     DuelManager duels() { return duels; }
+    Menus menus() { return menus; }
 
     File snapshotFile(java.util.UUID id) {
         return new File(new File(getDataFolder(), "snapshots"), id + ".yml");

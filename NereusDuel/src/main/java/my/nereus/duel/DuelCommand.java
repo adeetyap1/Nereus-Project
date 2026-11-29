@@ -20,17 +20,6 @@ import java.util.Map;
 
 final class DuelCommand implements CommandExecutor, TabCompleter {
 
-    /** Pemegang inventory menu: slot -> mode ("own", id kit, atau "__leave"). */
-    static final class MenuHolder implements InventoryHolder {
-        private final Map<Integer, String> modes = new HashMap<>();
-        private Inventory inv;
-
-        Map<Integer, String> modes() { return modes; }
-
-        @Override
-        public Inventory getInventory() { return inv; }
-    }
-
     private final NereusDuel plugin;
 
     DuelCommand(NereusDuel plugin) {
@@ -52,7 +41,7 @@ final class DuelCommand implements CommandExecutor, TabCompleter {
             plugin.raw(s, "&6Top Duel");
             int i = 1;
             for (Stats.Entry e : plugin.stats().top(10)) {
-                plugin.raw(s, "&e" + i++ + ". &f" + e.name + " &8- &a" + e.wins + "W &c" + e.losses + "L");
+                plugin.raw(s, "&e" + i++ + ". &f" + e.name + " &8- &a" + e.wins + "W &c" + e.losses + "L &8| " + Ranks.of(plugin, e.wins).name());
             }
             return true;
         }
@@ -85,8 +74,9 @@ final class DuelCommand implements CommandExecutor, TabCompleter {
                 }
                 Stats.Entry e = plugin.stats().get(t.getUniqueId());
                 plugin.tell(p, "stats", "player", t.getName(), "wins", String.valueOf(e.wins), "losses", String.valueOf(e.losses));
+                plugin.raw(p, "&7Gelar: " + Ranks.of(plugin, e.wins).name() + " &8| &7Beruntun &6" + e.streak + " &8(rekor " + e.best + ")");
             }
-            default -> menu(p);
+            default -> plugin.menus().main(p);
         }
         return true;
     }
@@ -95,55 +85,6 @@ final class DuelCommand implements CommandExecutor, TabCompleter {
         List<String> ids = new ArrayList<>();
         for (KitManager.Kit k : plugin.kits().all()) ids.add(k.id);
         return String.join("|", ids);
-    }
-
-    private void menu(Player p) {
-        MenuHolder h = new MenuHolder();
-        Inventory inv = Bukkit.createInventory(h, 27, Text.color(plugin.getConfig().getString("menu.title", "Duel")));
-        h.inv = inv;
-
-        ItemStack own = new ItemStack(Material.IRON_CHESTPLATE);
-        ItemMeta om = own.getItemMeta();
-        om.displayName(Text.item(plugin.getConfig().getString("menu.own-name", "&6Armor Sendiri")));
-        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
-        for (String l : plugin.getConfig().getStringList("menu.own-lore")) lore.add(Text.item(l));
-        lore.add(Text.item(""));
-        lore.add(Text.item("&eKlik untuk masuk antrean"));
-        om.lore(lore);
-        own.setItemMeta(om);
-        inv.setItem(11, own);
-        h.modes.put(11, "own");
-
-        int slot = 12;
-        for (KitManager.Kit k : plugin.kits().all()) {
-            if (slot > 16) break;
-            ItemStack it = new ItemStack(k.icon);
-            ItemMeta m = it.getItemMeta();
-            m.displayName(Text.item(k.name));
-            m.lore(List.of(Text.item("&7Semua pemain memakai kit yang sama."), Text.item("&7Kit hilang otomatis setelah duel."),
-                    Text.item(""), Text.item("&eKlik untuk masuk antrean")));
-            it.setItemMeta(m);
-            inv.setItem(slot, it);
-            h.modes.put(slot, k.id);
-            slot++;
-        }
-
-        Stats.Entry e = plugin.stats().get(p.getUniqueId());
-        ItemStack st = new ItemStack(Material.PAPER);
-        ItemMeta sm = st.getItemMeta();
-        sm.displayName(Text.item("&6Statistikmu"));
-        sm.lore(List.of(Text.item("&aMenang: &f" + e.wins), Text.item("&cKalah: &f" + e.losses)));
-        st.setItemMeta(sm);
-        inv.setItem(4, st);
-
-        ItemStack out = new ItemStack(Material.BARRIER);
-        ItemMeta bm = out.getItemMeta();
-        bm.displayName(Text.item("&cKeluar antrean / menyerah"));
-        out.setItemMeta(bm);
-        inv.setItem(22, out);
-        h.modes.put(22, "__leave");
-
-        p.openInventory(inv);
     }
 
     private void admin(CommandSender s, String[] a) {
@@ -163,7 +104,7 @@ final class DuelCommand implements CommandExecutor, TabCompleter {
                     plugin.raw(s, "&aDuel dihentikan, inventory dikembalikan.");
                 }
             } else {
-                plugin.raw(s, "&e/duel admin arena create <id> &8| &esetspawn <id> <1|2> &8| &eremove <id> &8| &elist");
+                plugin.raw(s, "&e/duel admin arena create <id> &8| &esetspawn <id> <1|2> &8| &esetsize <id> <radius> [tinggi] &8| &eshow <id> &8| &eremove <id> &8| &elist");
                 plugin.raw(s, "&e/duel admin forceend <pemain> &8| &ereload");
             }
             return;
@@ -201,6 +142,51 @@ final class DuelCommand implements CommandExecutor, TabCompleter {
                 plugin.arenas().save();
                 plugin.raw(s, "&aSpawn " + a[4] + " diatur." + (ar.ready() ? " &7Arena siap dipakai." : ""));
             }
+            case "setsize" -> {
+                Arena ar = a.length > 3 ? plugin.arenas().get(a[3]) : null;
+                if (ar == null || a.length < 5) {
+                    plugin.raw(s, "&cPakai: /duel admin arena setsize <id> <radius> [tinggi]   (radius dalam blok, dari titik tengah dua spawn)");
+                    return;
+                }
+                if (!ar.ready()) {
+                    plugin.raw(s, "&cAtur dulu kedua spawn arena.");
+                    return;
+                }
+                if (ar.busy != null) {
+                    plugin.raw(s, "&cArena sedang dipakai.");
+                    return;
+                }
+                double rad, hei = 0;
+                try {
+                    rad = Double.parseDouble(a[4]);
+                    if (a.length > 5) hei = Double.parseDouble(a[5]);
+                } catch (NumberFormatException ex) {
+                    plugin.raw(s, "&cRadius/tinggi harus angka.");
+                    return;
+                }
+                double min = Math.ceil(ar.half() + 3.0);
+                if (rad < min || rad > 200) {
+                    plugin.raw(s, "&cRadius minimal &f" + (int) min + " &c(setengah jarak spawn + 3) dan maksimal 200.");
+                    return;
+                }
+                if (hei != 0 && (hei < 5 || hei > 256)) {
+                    plugin.raw(s, "&cTinggi harus 5-256 blok.");
+                    return;
+                }
+                ar.radius = rad;
+                ar.height = hei;
+                plugin.arenas().save();
+                plugin.raw(s, "&aUkuran arena &f" + ar.id + " &adiatur: radius &f" + rad + (hei > 0 ? " &atinggi &f" + hei : "")
+                        + "&a. Pemain tidak bisa keluar dari batas ini. Lihat batasnya: &f/duel admin arena show " + ar.id);
+            }
+            case "show" -> {
+                Arena ar = a.length > 3 ? plugin.arenas().get(a[3]) : null;
+                if (!(s instanceof Player p) || ar == null || !ar.ready()) {
+                    plugin.raw(s, "&cPakai (di game, arena harus lengkap): /duel admin arena show <id>");
+                    return;
+                }
+                showBounds(p, ar);
+            }
             case "remove" -> {
                 if (a.length < 4) return;
                 plugin.raw(s, plugin.arenas().remove(a[3]) ? "&aArena dihapus." : "&cArena tidak ada atau sedang dipakai.");
@@ -208,10 +194,40 @@ final class DuelCommand implements CommandExecutor, TabCompleter {
             default -> {
                 if (plugin.arenas().all().isEmpty()) plugin.raw(s, "&7Belum ada arena.");
                 for (Arena ar : plugin.arenas().all()) {
-                    plugin.raw(s, "&f" + ar.id + " &8- " + (ar.ready() ? "&asiap" : "&ctidak lengkap") + (ar.busy != null ? " &e(dipakai)" : ""));
+                    plugin.raw(s, "&f" + ar.id + " &8- " + (ar.ready() ? "&asiap &7radius " + (int) ar.effRadius(plugin.getConfig().getDouble("match.arena-radius", 25)) : "&ctidak lengkap") + (ar.busy != null ? " &e(dipakai)" : ""));
                 }
             }
         }
+    }
+
+    /** Menampilkan batas arena (cincin partikel di lantai dan langit-langit) ke admin selama ~15 detik. */
+    private void showBounds(Player p, Arena ar) {
+        double r = ar.effRadius(plugin.getConfig().getDouble("match.arena-radius", 25));
+        double h = ar.effHeight(plugin.getConfig().getDouble("match.arena-height", 30));
+        double[] c = ar.center();
+        org.bukkit.World w = org.bukkit.Bukkit.getWorld(ar.s1.world());
+        if (w == null) return;
+        double y0 = Math.min(ar.s1.y(), ar.s2.y()) + 0.3;
+        double y1 = Math.max(ar.s1.y(), ar.s2.y()) + h;
+        int pts = (int) Math.max(48, Math.min(240, r * 4));
+        plugin.raw(p, "&7Batas arena &f" + ar.id + " &7ditampilkan 15 detik (radius " + (int) r + ", langit-langit Y=" + (int) y1 + ").");
+        new org.bukkit.scheduler.BukkitRunnable() {
+            int n = 0;
+
+            @Override
+            public void run() {
+                if (!p.isOnline() || n++ > 30) {
+                    cancel();
+                    return;
+                }
+                for (int i = 0; i < pts; i++) {
+                    double ang = 2 * Math.PI * i / pts;
+                    double x = c[0] + r * Math.cos(ang), z = c[1] + r * Math.sin(ang);
+                    p.spawnParticle(org.bukkit.Particle.END_ROD, x, y0, z, 1, 0, 0, 0, 0);
+                    p.spawnParticle(org.bukkit.Particle.FLAME, x, y1, z, 1, 0, 0, 0, 0);
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 10L);
     }
 
     @Override
@@ -228,7 +244,7 @@ final class DuelCommand implements CommandExecutor, TabCompleter {
         } else if (a.length == 2 && a[0].equalsIgnoreCase("admin")) {
             out.addAll(List.of("arena", "forceend", "reload"));
         } else if (a.length == 3 && a[1].equalsIgnoreCase("arena")) {
-            out.addAll(List.of("create", "setspawn", "remove", "list"));
+            out.addAll(List.of("create", "setspawn", "setsize", "show", "remove", "list"));
         } else if (a.length == 4 && a[1].equalsIgnoreCase("arena")) {
             for (Arena ar : plugin.arenas().all()) out.add(ar.id);
         }

@@ -32,6 +32,8 @@ final class ArenaManager {
             Arena ar = new Arena(id);
             ar.s1 = spot(a.getConfigurationSection("s1"));
             ar.s2 = spot(a.getConfigurationSection("s2"));
+            ar.radius = a.getDouble("radius", 0);
+            ar.height = a.getDouble("height", 0);
             arenas.put(id, ar);
         }
     }
@@ -57,6 +59,8 @@ final class ArenaManager {
         for (Arena a : arenas.values()) {
             put(y, "arenas." + a.id + ".s1", a.s1);
             put(y, "arenas." + a.id + ".s2", a.s2);
+            if (a.radius > 0) y.set("arenas." + a.id + ".radius", a.radius);
+            if (a.height > 0) y.set("arenas." + a.id + ".height", a.height);
             if (a.s1 == null && a.s2 == null) y.set("arenas." + a.id + ".created", true);
         }
         try {

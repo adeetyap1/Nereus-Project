@@ -48,6 +48,14 @@ final class DuelManager {
         return inMatch.get(id);
     }
 
+    int queueSize() {
+        return queued.size();
+    }
+
+    int activeMatches() {
+        return matches.size();
+    }
+
     boolean queuedFor(UUID id) {
         return queued.containsKey(id);
     }
@@ -444,9 +452,7 @@ final class DuelManager {
             if (m.phase == Match.Phase.ACTIVE) {
                 long elapsed = (now - m.roundStart) / 1000;
                 left = (int) Math.max(0, limit - elapsed);
-                // radius minimal mencakup jarak kedua spawn + margin, supaya arena besar tidak langsung dianggap "keluar"
-                double sdx = m.arena.s1.x() - m.arena.s2.x(), sdz = m.arena.s1.z() - m.arena.s2.z();
-                double radius = Math.max(cfgRadius, Math.sqrt(sdx * sdx + sdz * sdz) / 2.0 + 10.0);
+                double radius = m.arena.effRadius(cfgRadius) + 2.0;   // dinding menahan di radius asli; +2 hanya cadangan
                 boolean aOut = !m.arena.inside(pa.getLocation(), radius, voidDepth);
                 boolean bOut = !m.arena.inside(pb.getLocation(), radius, voidDepth);
                 if (aOut || bOut) {

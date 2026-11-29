@@ -196,19 +196,50 @@ final class DuelListener implements Listener {
 
     @EventHandler
     public void onMenuClick(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof DuelCommand.MenuHolder h)) return;
+        if (!(e.getView().getTopInventory().getHolder() instanceof Menus.H h)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         if (e.getClickedInventory() != e.getView().getTopInventory()) return;
-        String mode = h.modes().get(e.getSlot());
-        if (mode == null) return;
-        p.closeInventory();
-        if (mode.equals("__leave")) plugin.duels().leave(p);
-        else plugin.duels().join(p, mode);
+        java.util.function.Consumer<Player> a = h.act.get(e.getSlot());
+        if (a == null) return;
+        p.playSound(p.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+        a.accept(p);
     }
 
     @EventHandler
     public void onMenuDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof DuelCommand.MenuHolder) e.setCancelled(true);
+        if (e.getView().getTopInventory().getHolder() instanceof Menus.H) e.setCancelled(true);
+    }
+
+    // ------------------------------------------------------------------ dinding arena
+
+    private final java.util.Map<java.util.UUID, Long> wallWarn = new java.util.HashMap<>();
+
+    /** Dinding tak terlihat: pemain tidak bisa melangkah keluar radius arena atau naik melewati langit-langit. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBounds(PlayerMoveEvent e) {
+        Match m = of(e.getPlayer());
+        if (m == null || m.phase == Match.Phase.ENDED) return;
+        Location to = e.getTo();
+        if (to == null) return;
+        double r = m.arena.effRadius(plugin.getConfig().getDouble("match.arena-radius", 25));
+        double h = m.arena.effHeight(plugin.getConfig().getDouble("match.arena-height", 30));
+        if (m.arena.inBounds(to, r, h)) return;
+        Location from = e.getFrom();
+        if (!m.arena.inBounds(from, r, h)) return;   // sudah di luar (mis. teleport gagal): biar pengecekan berkala yang menangani
+        Location t = from.clone();
+        t.setYaw(to.getYaw());
+        t.setPitch(to.getPitch());
+        e.setTo(t);
+        Player p = e.getPlayer();
+        org.bukkit.util.Vector v = p.getVelocity();
+        p.setVelocity(new org.bukkit.util.Vector(0, Math.min(v.getY(), 0.0), 0));
+        long now = System.currentTimeMillis();
+        Long last = wallWarn.get(p.getUniqueId());
+        if (last == null || now - last > 1500) {
+            wallWarn.put(p.getUniqueId(), now);
+            p.sendActionBar(Text.color("&c&lBatas arena!"));
+            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.7f);
+        }
     }
 }
