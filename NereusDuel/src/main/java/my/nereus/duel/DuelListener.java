@@ -70,6 +70,9 @@ final class DuelListener implements Listener {
             e.setCancelled(true);
             return;
         }
+        // Plugin proteksi PvP (spawn/land/guild/world pvp=false) sering membatalkan damage lebih awal sehingga duel
+        // tidak pernah ada yang terluka dan semua ronde berakhir seri. Di arena duel yang aktif, damage antar lawan diizinkan.
+        if (e.isCancelled()) e.setCancelled(false);
         Player victim = (Player) e.getEntity();
         if (victim.getHealth() - e.getFinalDamage() <= 0) {
             e.setCancelled(true);
