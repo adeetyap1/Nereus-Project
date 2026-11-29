@@ -17,6 +17,7 @@ final class Match {
     volatile Phase phase = Phase.COUNTDOWN;
     int scoreA;
     int scoreB;
+    int retries;
     int round;
     long roundStart;
     BukkitTask task;

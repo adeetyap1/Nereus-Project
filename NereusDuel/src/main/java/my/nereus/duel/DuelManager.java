@@ -428,7 +428,7 @@ final class DuelManager {
     private void tick() {
         long now = System.currentTimeMillis();
         challenges.values().removeIf(c -> now > c.expireAt());
-        double radius = plugin.getConfig().getDouble("match.arena-radius", 25);
+        double cfgRadius = plugin.getConfig().getDouble("match.arena-radius", 25);
         double voidDepth = plugin.getConfig().getDouble("match.void-depth", 12);
         int limit = plugin.getConfig().getInt("match.round-time-limit-seconds", 120);
         for (Match m : new ArrayList<>(matches)) {
@@ -444,9 +444,29 @@ final class DuelManager {
             if (m.phase == Match.Phase.ACTIVE) {
                 long elapsed = (now - m.roundStart) / 1000;
                 left = (int) Math.max(0, limit - elapsed);
+                // radius minimal mencakup jarak kedua spawn + margin, supaya arena besar tidak langsung dianggap "keluar"
+                double sdx = m.arena.s1.x() - m.arena.s2.x(), sdz = m.arena.s1.z() - m.arena.s2.z();
+                double radius = Math.max(cfgRadius, Math.sqrt(sdx * sdx + sdz * sdz) / 2.0 + 10.0);
                 boolean aOut = !m.arena.inside(pa.getLocation(), radius, voidDepth);
                 boolean bOut = !m.arena.inside(pb.getLocation(), radius, voidDepth);
                 if (aOut || bOut) {
+                    if (aOut && bOut) {
+                        // Kedua pemain di luar arena sekaligus = teleport ke arena gagal (dibatalkan plugin lain / dunia salah).
+                        // Bukan seri sungguhan: coba teleport ulang sekali lalu mulai lagi tanpa menghitung ronde.
+                        plugin.getLogger().warning("Duel " + m.arena.id + ": kedua pemain di luar arena (A di " + pa.getWorld().getName()
+                                + " " + (int) pa.getX() + "," + (int) pa.getY() + "," + (int) pa.getZ() + "; B di " + pb.getWorld().getName()
+                                + " " + (int) pb.getX() + "," + (int) pb.getY() + "," + (int) pb.getZ() + "; arena dunia "
+                                + m.arena.s1.world() + ", radius " + radius + "). Kemungkinan teleport dibatalkan plugin lain.");
+                        if (m.retries++ < 2) {
+                            m.phase = Match.Phase.BREAK;
+                            m.round--;
+                            if (m.task != null) m.task.cancel();
+                            m.task = Bukkit.getScheduler().runTaskLater(plugin, () -> { if (m.phase == Match.Phase.BREAK) beginRound(m); }, 20L);
+                            continue;
+                        }
+                        endMatch(m, null, true);
+                        continue;
+                    }
                     roundWin(m, aOut && bOut ? null : (aOut ? m.b : m.a));
                     continue;
                 }

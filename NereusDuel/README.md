@@ -1,4 +1,4 @@
-# NereusDuel 1.0.1
+# NereusDuel 1.0.2
 
 Duel 1v1 **best-of-three** di arena. Dua mode:
 - **Kit Adil** — semua pemain memakai kit yang sama (diatur di `config.yml`, bawaan: Kit Besi dan Kit Berlian). Kit hilang otomatis setelah duel.
