@@ -39,7 +39,8 @@ public final class Display implements Listener {
         return s;
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    /** MONITOR: plugin chat lain (Essentials + ModernChatInjector) memasang renderer di prioritas tinggi; kita harus terakhir. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onChat(AsyncChatEvent e) {
         if (!cfg().getBoolean("display.chat.enabled", true)) {
             return;
